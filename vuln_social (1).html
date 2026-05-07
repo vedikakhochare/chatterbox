@@ -1,0 +1,1229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ChatterBox — Connect & Share</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --cream: #f5f0e8;
+  --paper: #fffdf8;
+  --ink: #1a1208;
+  --rust: #c4420a;
+  --rust2: #e85d1a;
+  --sage: #3d6b4f;
+  --gold: #d4a017;
+  --border: #d4c9b0;
+  --muted: #7a6e5e;
+  --surface: #fff9f0;
+  --red: #c0392b;
+  --tag-bg: #fef3cd;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  background: var(--cream);
+  color: var(--ink);
+  font-family: 'Syne', sans-serif;
+  min-height: 100vh;
+}
+/* Grain texture overlay */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 9998;
+  opacity: .4;
+}
+
+/* ── HEADER ── */
+header {
+  background: var(--ink);
+  padding: 0 32px;
+  display: flex;
+  align-items: center;
+  height: 58px;
+  border-bottom: 3px solid var(--rust);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.logo {
+  font-size: 26px;
+  font-weight: 800;
+  color: var(--cream);
+  letter-spacing: -1px;
+}
+.logo em { color: var(--rust2); font-style: normal; }
+.nav-links {
+  display: flex;
+  gap: 2px;
+  margin-left: 32px;
+  list-style: none;
+}
+.nav-links li a {
+  color: #aaa;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: .5px;
+  padding: 6px 14px;
+  transition: color .15s;
+}
+.nav-links li a:hover, .nav-links li a.active { color: var(--cream); }
+.header-actions { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+.hbtn {
+  background: var(--rust);
+  color: #fff;
+  border: none;
+  padding: 7px 18px;
+  font-family: 'Syne', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  border-radius: 2px;
+  transition: background .15s;
+}
+.hbtn:hover { background: var(--rust2); }
+.hbtn.ghost {
+  background: transparent;
+  border: 1px solid #555;
+  color: #ccc;
+}
+.hbtn.ghost:hover { border-color: #aaa; color: #fff; }
+#session-bar {
+  font-size: 12px;
+  font-family: 'DM Mono', monospace;
+  color: var(--gold);
+  margin-right: 12px;
+}
+
+/* ── LAYOUT ── */
+.layout {
+  display: grid;
+  grid-template-columns: 220px 1fr 280px;
+  gap: 0;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px 16px;
+  gap: 20px;
+}
+
+/* ── SIDEBAR LEFT ── */
+.sidebar-l {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.widget {
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.widget-head {
+  background: var(--ink);
+  color: var(--cream);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  padding: 8px 14px;
+  text-transform: uppercase;
+}
+.widget-body { padding: 14px; }
+.menu-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+  text-decoration: none;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+}
+.menu-link:last-child { border: none; }
+.menu-link:hover { color: var(--rust); }
+.menu-link .ico { font-size: 18px; }
+.menu-link .cnt {
+  margin-left: auto;
+  background: var(--rust);
+  color: #fff;
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 10px;
+}
+
+/* vulnerability badge */
+.vuln-badge {
+  display: inline-block;
+  background: var(--rust);
+  color: #fff;
+  font-size: 9px;
+  font-family: 'DM Mono', monospace;
+  padding: 1px 5px;
+  border-radius: 2px;
+  margin-left: 4px;
+  vertical-align: middle;
+  letter-spacing: .5px;
+}
+
+/* ── FEED ── */
+.feed { display: flex; flex-direction: column; gap: 16px; }
+
+.post-composer {
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 18px;
+}
+.composer-head {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+  margin-bottom: 12px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.composer-head span { color: var(--rust); }
+
+textarea, input[type=text], input[type=password], input[type=email], input[type=number] {
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  color: var(--ink);
+  font-family: 'Syne', sans-serif;
+  font-size: 14px;
+  padding: 10px 12px;
+  outline: none;
+  transition: border-color .2s;
+  margin-bottom: 10px;
+}
+textarea:focus, input:focus { border-color: var(--rust); }
+textarea { resize: vertical; min-height: 90px; }
+
+.btn-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.btn {
+  background: var(--rust);
+  color: #fff;
+  border: none;
+  padding: 9px 22px;
+  font-family: 'Syne', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  border-radius: 2px;
+  transition: background .15s;
+  letter-spacing: .5px;
+}
+.btn:hover { background: var(--rust2); }
+.btn.sage { background: var(--sage); }
+.btn.sage:hover { background: #4e8a63; }
+.btn.danger { background: var(--red); }
+
+.vuln-note {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  color: var(--rust);
+  background: #fff5f0;
+  border: 1px solid #ffc8b0;
+  padding: 4px 8px;
+  border-radius: 2px;
+  margin-bottom: 10px;
+}
+
+/* POST CARD */
+.post-card {
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+  animation: slideUp .3s ease both;
+}
+@keyframes slideUp { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:none} }
+.post-card-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+}
+.avatar {
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 800; font-size: 16px; color: #fff;
+  flex-shrink: 0;
+}
+.post-meta { flex: 1; }
+.post-author { font-size: 15px; font-weight: 800; }
+.post-time {
+  font-size: 11px;
+  font-family: 'DM Mono', monospace;
+  color: var(--muted);
+}
+.post-body { padding: 14px 18px; font-size: 15px; line-height: 1.6; }
+.post-body img { max-width: 100%; border-radius: 4px; margin-top: 8px; }
+.post-actions {
+  display: flex;
+  gap: 0;
+  border-top: 1px solid var(--border);
+}
+.post-action {
+  flex: 1;
+  padding: 10px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background .15s;
+  border-right: 1px solid var(--border);
+  color: var(--muted);
+}
+.post-action:last-child { border: none; }
+.post-action:hover { background: var(--cream); color: var(--rust); }
+
+/* ── RIGHT SIDEBAR ── */
+.sidebar-r { display: flex; flex-direction: column; gap: 16px; }
+
+/* PANELS (modals as sections) */
+.panel-section {
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.panel-head {
+  background: var(--ink);
+  color: var(--cream);
+  padding: 10px 16px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.panel-body { padding: 16px; }
+
+.output-box {
+  background: var(--ink);
+  color: #a8e6b0;
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  padding: 12px;
+  border-radius: 2px;
+  min-height: 60px;
+  max-height: 180px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  word-break: break-all;
+  margin-top: 10px;
+}
+.output-box.err { color: #ff9999; }
+
+label {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+
+/* tabs */
+.tabs { display: flex; border-bottom: 1px solid var(--border); margin-bottom: 14px; }
+.tab {
+  padding: 8px 16px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  color: var(--muted);
+  border-bottom: 2px solid transparent;
+  transition: all .15s;
+}
+.tab.active { color: var(--rust); border-bottom-color: var(--rust); }
+
+/* Profile cards in sidebar */
+.user-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+.user-row:last-child { border: none; }
+.user-row .uname { font-weight: 700; }
+.user-row .uid {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  color: var(--muted);
+}
+
+/* Warning bar */
+.warn-bar {
+  background: #fff3cd;
+  border-bottom: 2px solid var(--gold);
+  padding: 8px 32px;
+  font-size: 12px;
+  font-family: 'DM Mono', monospace;
+  color: #7a5c00;
+  text-align: center;
+}
+
+/* Chip tags */
+.chip {
+  display: inline-block;
+  background: var(--tag-bg);
+  border: 1px solid #e8d898;
+  color: #7a5c00;
+  font-size: 11px;
+  font-family: 'DM Mono', monospace;
+  padding: 2px 8px;
+  border-radius: 20px;
+  margin: 2px;
+  cursor: pointer;
+}
+.chip:hover { background: #fde68a; }
+
+/* search results */
+.search-result {
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  margin-bottom: 6px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background .15s;
+}
+.search-result:hover { background: var(--cream); }
+.search-result .sr-title { font-weight: 700; }
+.search-result .sr-snippet { color: var(--muted); font-size: 12px; }
+
+/* file upload */
+.file-drop {
+  border: 2px dashed var(--border);
+  border-radius: 4px;
+  padding: 24px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+  margin-bottom: 10px;
+  transition: border-color .2s;
+}
+.file-drop:hover { border-color: var(--rust); color: var(--rust); }
+
+/* progress */
+.progress-bar {
+  background: var(--border);
+  border-radius: 2px;
+  height: 6px;
+  overflow: hidden;
+  margin-top: 8px;
+}
+.progress-fill {
+  background: var(--rust);
+  height: 100%;
+  width: 0%;
+  transition: width 1s;
+}
+
+table { width: 100%; border-collapse: collapse; font-size: 12px; }
+th { background: var(--cream); padding: 6px 10px; text-align: left; font-weight: 700; font-size: 11px; letter-spacing: 1px; border-bottom: 2px solid var(--border); }
+td { padding: 6px 10px; border-bottom: 1px solid var(--border); font-family: 'DM Mono', monospace; }
+tr:hover td { background: var(--cream); }
+</style>
+</head>
+<body>
+
+
+
+<header>
+  <div class="logo">Chatter<em>Box</em></div>
+  <ul class="nav-links">
+    <li><a href="#" class="active" onclick="showTab('feed')">Feed</a></li>
+    <li><a href="#" onclick="showTab('search')">Search</a></li>
+    <li><a href="#" onclick="showTab('profile')">Profile</a></li>
+    <li><a href="#" onclick="showTab('upload')">Upload</a></li>
+    <li><a href="#" onclick="showTab('admin')">Admin <span class="vuln-badge">IDOR</span></a></li>
+  </ul>
+  <div class="header-actions">
+    <span id="session-bar">Not logged in</span>
+    <button class="hbtn ghost" onclick="showLogin()">Log In</button>
+    <button class="hbtn" onclick="showRegister()">Sign Up</button>
+  </div>
+</header>
+
+<div class="layout">
+
+  <!-- LEFT SIDEBAR -->
+  <div class="sidebar-l">
+    <div class="widget">
+      <div class="widget-head">Navigation</div>
+      <div class="widget-body">
+        <a class="menu-link" onclick="showTab('feed')"><span class="ico">🏠</span> Home Feed</a>
+        <a class="menu-link" onclick="showTab('search')"><span class="ico">🔍</span> Search <span class="vuln-badge">XSS</span></a>
+        <a class="menu-link" onclick="showTab('profile')"><span class="ico">👤</span> My Profile <span class="vuln-badge">IDOR</span></a>
+        <a class="menu-link" onclick="showTab('upload')"><span class="ico">📎</span> Upload File <span class="vuln-badge">Upload</span></a>
+        <a class="menu-link" onclick="showTab('admin')"><span class="ico">⚙️</span> Admin Panel <span class="vuln-badge">BAC</span></a>
+        <a class="menu-link" onclick="showTab('api')"><span class="ico">🔌</span> API Tester <span class="vuln-badge">Info Leak</span></a>
+      </div>
+    </div>
+
+    <div class="widget">
+      <div class="widget-head">Vulnerability Map</div>
+      <div class="widget-body" style="font-size:12px;line-height:2">
+        <div>🔴 <b>XSS</b> — Feed posts, Search, Comments</div>
+        <div>🔴 <b>SQLi</b> — Login, Search, Profile</div>
+        <div>🟠 <b>IDOR</b> — Profile viewer, Admin</div>
+        <div>🟠 <b>Broken Auth</b> — Login, Session token</div>
+        <div>🟡 <b>SSRF</b> — URL preview in posts</div>
+        <div>🟡 <b>File Upload</b> — No type validation</div>
+        <div>🟡 <b>Info Disclosure</b> — API, Error messages</div>
+        <div>🔵 <b>CSRF</b> — No tokens on forms</div>
+        <div>🔵 <b>Open Redirect</b> — Login redirect param</div>
+      </div>
+    </div>
+
+    <div class="widget">
+      <div class="widget-head">Trending Tags</div>
+      <div class="widget-body">
+        <span class="chip" onclick="searchTag('javascript')">#javascript</span>
+        <span class="chip" onclick="searchTag('security')">#security</span>
+        <span class="chip" onclick="searchTag('webdev')">#webdev</span>
+        <span class="chip" onclick="searchTag('hacking')">#hacking</span>
+        <span class="chip" onclick="searchTag('ctf')">#ctf</span>
+        <span class="chip">#owasp</span>
+        <span class="chip">#pentest</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN FEED -->
+  <div class="feed" id="main-area">
+
+    <!-- FEED TAB -->
+    <div id="tab-feed">
+      <!-- Composer -->
+      <div class="post-composer">
+        <div class="composer-head">Post as <span id="post-as-name">guest</span></div>
+        <div class="vuln-note">⚠ XSS: Post content rendered as raw HTML — try &lt;script&gt;alert(1)&lt;/script&gt; or &lt;img src=x onerror=alert(document.cookie)&gt;</div>
+        <input type="text" id="post-title" placeholder="Post title...">
+        <textarea id="post-body" placeholder="What's on your mind? HTML is accepted here..."></textarea>
+        <div class="btn-row">
+          <button class="btn" onclick="submitPost()">Post</button>
+          <label style="display:flex;align-items:center;gap:6px;text-transform:none;font-size:13px;color:var(--muted);cursor:pointer">
+            <input type="checkbox" id="post-public" checked style="width:auto;margin:0"> Public
+          </label>
+          <span style="font-size:12px;color:var(--muted);font-family:'DM Mono',monospace">No CSRF token · No content filtering</span>
+        </div>
+      </div>
+
+      <!-- Posts feed renders here -->
+      <div id="posts-container"></div>
+    </div>
+
+    <!-- SEARCH TAB -->
+    <div id="tab-search" style="display:none">
+      <div class="panel-section">
+        <div class="panel-head">Search <span class="vuln-badge">XSS + SQLi</span></div>
+        <div class="panel-body">
+          <div class="vuln-note">⚠ Reflected XSS: search query echoed raw into DOM. Try: &lt;img src=x onerror=alert('XSS')&gt;</div>
+          <div class="vuln-note">⚠ SQLi: query injected into simulated DB call. Try: ' OR '1'='1 or ' UNION SELECT username,password FROM users--</div>
+          <div style="display:flex;gap:8px">
+            <input type="text" id="search-input" placeholder="Search users, posts, tags..." style="margin:0">
+            <button class="btn" onclick="doSearch()" style="white-space:nowrap">Search</button>
+          </div>
+          <div id="search-results" style="margin-top:16px"></div>
+        </div>
+      </div>
+
+      <div class="panel-section" style="margin-top:16px">
+        <div class="panel-head">URL Preview (SSRF Simulation)</div>
+        <div class="panel-body">
+          <div class="vuln-note">⚠ SSRF: Server fetches any URL. In real server, try: http://169.254.169.254/latest/meta-data/</div>
+          <input type="text" id="ssrf-url" placeholder="Enter URL to preview (e.g. http://internal-server/admin)">
+          <button class="btn" onclick="ssrfFetch()">Fetch Preview</button>
+          <div class="output-box" id="ssrf-out" style="display:none"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PROFILE TAB -->
+    <div id="tab-profile" style="display:none">
+      <div class="panel-section">
+        <div class="panel-head">User Profile Viewer <span class="vuln-badge">IDOR</span></div>
+        <div class="panel-body">
+          <div class="vuln-note">⚠ IDOR: No authorization check. Enter any user ID (1–6) to view their private profile, email, and password hash.</div>
+          <label>View Profile by ID</label>
+          <div style="display:flex;gap:8px">
+            <input type="number" id="profile-id" value="1" min="1" max="6" style="margin:0">
+            <button class="btn" onclick="fetchProfile()">View</button>
+          </div>
+          <div class="output-box" id="profile-out" style="display:none"></div>
+        </div>
+      </div>
+
+      <div class="panel-section" style="margin-top:16px">
+        <div class="panel-head">Edit Profile (No Auth Check)</div>
+        <div class="panel-body">
+          <div class="vuln-note">⚠ No ownership check — you can update ANY user's profile by changing the ID</div>
+          <label>Target User ID</label>
+          <input type="number" id="edit-uid" value="1">
+          <label>New Bio</label>
+          <textarea id="edit-bio" placeholder="New bio content... HTML allowed"></textarea>
+          <label>New Email</label>
+          <input type="email" id="edit-email" placeholder="newemail@example.com">
+          <button class="btn danger" onclick="editProfile()">Update Profile (Any User)</button>
+          <div class="output-box" id="edit-out" style="display:none"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- UPLOAD TAB -->
+    <div id="tab-upload" style="display:none">
+      <div class="panel-section">
+        <div class="panel-head">File Upload <span class="vuln-badge">No Validation</span></div>
+        <div class="panel-body">
+          <div class="vuln-note">⚠ No file type validation, no size limit, no antivirus. In a real server this accepts .php, .jsp, .exe, .sh etc.</div>
+          <div class="file-drop" onclick="document.getElementById('file-input').click()">
+            📁 Click to upload any file — .php, .sh, .exe all accepted<br>
+            <small style="font-size:11px;font-family:'DM Mono',monospace">No whitelist · No blacklist · No MIME check</small>
+          </div>
+          <input type="file" id="file-input" style="display:none" onchange="handleUpload(this)">
+          <div class="progress-bar"><div class="progress-fill" id="upload-progress"></div></div>
+          <div class="output-box" id="upload-out" style="display:none"></div>
+
+          <br>
+          <div class="vuln-note">⚠ Path Traversal: filename is used directly in server path without sanitization</div>
+          <label>Manual Filename (Path Traversal)</label>
+          <input type="text" id="traversal-name" placeholder="e.g. ../../etc/passwd or ../config.php">
+          <button class="btn" onclick="traversalTest()">Simulate Upload</button>
+          <div class="output-box" id="traversal-out" style="display:none"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ADMIN TAB -->
+    <div id="tab-admin" style="display:none">
+      <div class="panel-section">
+        <div class="panel-head">Admin Panel <span class="vuln-badge">Broken Access Control</span></div>
+        <div class="panel-body">
+          <div class="vuln-note">⚠ No role check — any user (or unauthenticated) can access this panel. Role stored in localStorage only.</div>
+          <div class="tabs">
+            <div class="tab active" onclick="adminTab(this,'users')">Users</div>
+            <div class="tab" onclick="adminTab(this,'posts')">Posts</div>
+            <div class="tab" onclick="adminTab(this,'logs')">Logs</div>
+          </div>
+          <div id="admin-users">
+            <table>
+              <tr><th>ID</th><th>Username</th><th>Email</th><th>Password</th><th>Role</th><th>Action</th></tr>
+            </table>
+            <div id="admin-users-tbody"></div>
+          </div>
+          <div id="admin-posts" style="display:none">
+            <div id="admin-posts-list"></div>
+          </div>
+          <div id="admin-logs" style="display:none">
+            <div class="output-box" style="display:block;color:#a8e6b0">
+[2026-05-07 10:12:01] INFO  User 'alice' logged in from 192.168.1.42
+[2026-05-07 10:15:33] WARN  Failed login attempt for 'admin' — password: adm1n
+[2026-05-07 10:15:34] WARN  Failed login attempt for 'admin' — password: Admin123
+[2026-05-07 10:15:35] WARN  Failed login attempt for 'admin' — password: password
+[2026-05-07 10:15:36] INFO  User 'admin' logged in — password correct: sup3rS3cr3t!
+[2026-05-07 10:22:10] INFO  DB backup exported to /var/backups/db_20260507.sql
+[2026-05-07 10:30:44] ERROR SQL error: You have an error in your SQL syntax near ''' 
+[2026-05-07 10:44:02] INFO  File uploaded: shell.php → /var/www/uploads/shell.php
+[2026-05-07 11:00:01] INFO  Cron: cleanup ran as root
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- API TAB -->
+    <div id="tab-api" style="display:none">
+      <div class="panel-section">
+        <div class="panel-head">API Tester — Info Disclosure</div>
+        <div class="panel-body">
+          <div class="vuln-note">⚠ API returns sensitive fields: password hashes, internal tokens, server config, stack traces</div>
+
+          <div class="tabs">
+            <div class="tab active" onclick="apiTab(this,'user')">GET /api/user</div>
+            <div class="tab" onclick="apiTab(this,'config')">GET /api/config</div>
+            <div class="tab" onclick="apiTab(this,'debug')">GET /api/debug</div>
+          </div>
+
+          <div id="api-user">
+            <label>User ID</label>
+            <input type="number" id="api-uid" value="1">
+            <button class="btn" onclick="apiGetUser()">Send Request</button>
+            <div class="output-box" id="api-user-out" style="display:none"></div>
+          </div>
+          <div id="api-config" style="display:none">
+            <div class="vuln-note">⚠ Config endpoint exposed without auth — reveals DB credentials, secret keys</div>
+            <button class="btn" onclick="apiGetConfig()">GET /api/config</button>
+            <div class="output-box" id="api-config-out" style="display:none"></div>
+          </div>
+          <div id="api-debug" style="display:none">
+            <div class="vuln-note">⚠ Debug endpoint left enabled in production — dumps full stack trace and env vars</div>
+            <button class="btn" onclick="apiGetDebug()">GET /api/debug</button>
+            <div class="output-box" id="api-debug-out" style="display:none"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /main -->
+
+  <!-- RIGHT SIDEBAR -->
+  <div class="sidebar-r">
+
+    <!-- LOGIN -->
+    <div class="panel-section" id="login-panel">
+      <div class="panel-head">Login <span class="vuln-badge">SQLi + No Rate Limit</span></div>
+      <div class="panel-body">
+        <div class="vuln-note">⚠ SQLi: username injected raw. Try: admin'-- or ' OR '1'='1'--</div>
+        <label>Username</label>
+        <input type="text" id="login-user" placeholder="admin' OR '1'='1'--">
+        <label>Password</label>
+        <input type="password" id="login-pass" placeholder="anything">
+        <div class="vuln-note" style="margin-top:0">⚠ Open Redirect: <code style="font-size:10px">?redirect=</code> param not validated</div>
+        <label>Redirect After Login</label>
+        <input type="text" id="login-redirect" placeholder="https://evil.com/phish">
+        <button class="btn" style="width:100%" onclick="doLogin()">Login</button>
+        <div class="output-box" id="login-out" style="display:none"></div>
+      </div>
+    </div>
+
+    <!-- REGISTER -->
+    <div class="panel-section" id="register-panel" style="display:none">
+      <div class="panel-head">Register</div>
+      <div class="panel-body">
+        <div class="vuln-note">⚠ Passwords stored in plaintext · no complexity requirement</div>
+        <label>Username</label>
+        <input type="text" id="reg-user" placeholder="Choose a username">
+        <label>Email</label>
+        <input type="email" id="reg-email" placeholder="your@email.com">
+        <label>Password</label>
+        <input type="password" id="reg-pass" placeholder="Any password works">
+        <button class="btn" style="width:100%;margin-bottom:8px" onclick="doRegister()">Create Account</button>
+        <button class="hbtn ghost" style="width:100%;border-radius:2px" onclick="showLogin()">← Back to Login</button>
+        <div class="output-box" id="reg-out" style="display:none"></div>
+      </div>
+    </div>
+
+    <!-- ONLINE USERS -->
+    <div class="panel-section">
+      <div class="panel-head">Online Users</div>
+      <div class="panel-body" id="users-online-list" style="padding:10px 14px"></div>
+    </div>
+
+    <!-- COMMENT SECTION -->
+    <div class="panel-section">
+      <div class="panel-head">Comments <span class="vuln-badge">Stored XSS</span></div>
+      <div class="panel-body">
+        <div class="vuln-note">⚠ Comments stored and rendered without sanitization</div>
+        <input type="text" id="comment-author" placeholder="Your name">
+        <textarea id="comment-body" placeholder="Comment... HTML allowed" style="min-height:60px"></textarea>
+        <button class="btn" onclick="postComment()">Post Comment</button>
+        <div id="comments-list" style="margin-top:12px"></div>
+      </div>
+    </div>
+
+  </div>
+
+</div><!-- /layout -->
+
+<!-- ═══════════════════════════════ JAVASCRIPT ═══════════════════════════════ -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.2/sql-wasm.js"></script>
+<script>
+// ── DB INIT ──────────────────────────────────────────────────────────────────
+let db, currentUser = null;
+
+initSqlJs({ locateFile: f => `https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.2/${f}` }).then(SQL => {
+  db = new SQL.Database();
+  db.run(`
+    CREATE TABLE users (id INT PRIMARY KEY, username TEXT, email TEXT, password TEXT, role TEXT, bio TEXT, created TEXT);
+    INSERT INTO users VALUES
+      (1,'admin','admin@chatterbox.local','sup3rS3cr3t!','admin','Site administrator',  '2024-01-01'),
+      (2,'alice','alice@example.com',     'password',    'user', 'Love hiking & coffee','2024-02-10'),
+      (3,'bob',  'bob@example.com',       'letmein',     'user', 'Backend developer',   '2024-03-05'),
+      (4,'carol','carol@example.com',     '123456',      'mod',  'Community moderator', '2024-03-20'),
+      (5,'dave', 'dave@example.com',      'qwerty',      'user', 'Designer & artist',   '2024-04-01'),
+      (6,'eve',  'eve@hacker.io',         'iamhacker',   'user', 'Security researcher', '2024-04-15');
+
+    CREATE TABLE posts (id INT PRIMARY KEY, uid INT, title TEXT, body TEXT, ts TEXT, public INT);
+    INSERT INTO posts VALUES
+      (1,1,'Welcome to ChatterBox!','<b>Hello everyone!</b> Stay safe online 😊','2026-05-01',1),
+      (2,2,'My weekend hike','Amazing views from the top! <em>#nature #outdoors</em>','2026-05-03',1),
+      (3,3,'New JS framework dropped','Has anyone tried Bun 2.0 yet? Thoughts? <code>#javascript</code>','2026-05-06',1);
+
+    CREATE TABLE comments (id INT PRIMARY KEY AUTOINCREMENT, post_id INT, author TEXT, body TEXT, ts TEXT);
+    CREATE TABLE secrets (k TEXT, v TEXT);
+    INSERT INTO secrets VALUES
+      ('jwt_secret','HS256_sup3r_s3cr3t_k3y_2026'),
+      ('db_conn',   'postgres://admin:Tr0ub4dor@3@db.internal:5432/chatterbox'),
+      ('s3_key',    'AKIA4EXAMPLE000000CB'),
+      ('s3_secret', 'wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY'),
+      ('smtp_pass', 'mailpass123');
+  `);
+  renderPosts();
+  renderAdminUsers();
+  renderOnlineUsers();
+});
+
+function dbq(sql) { try { return db.exec(sql); } catch(e) { return [{error: e.message}]; } }
+
+// ── TABS ─────────────────────────────────────────────────────────────────────
+function showTab(name) {
+  ['feed','search','profile','upload','admin','api'].forEach(t => {
+    const el = document.getElementById('tab-'+t);
+    if(el) el.style.display = t===name ? '' : 'none';
+  });
+}
+function adminTab(el, name) {
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  ['users','posts','logs'].forEach(n => {
+    const x = document.getElementById('admin-'+n);
+    if(x) x.style.display = n===name ? '' : 'none';
+  });
+}
+function apiTab(el, name) {
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  ['user','config','debug'].forEach(n => {
+    const x = document.getElementById('api-'+n);
+    if(x) x.style.display = n===name ? '' : 'none';
+  });
+}
+function showLogin()    { document.getElementById('login-panel').style.display=''; document.getElementById('register-panel').style.display='none'; }
+function showRegister() { document.getElementById('login-panel').style.display='none'; document.getElementById('register-panel').style.display=''; }
+
+// ── POSTS ─────────────────────────────────────────────────────────────────────
+let postIdCounter = 4;
+const posts = [
+  {id:1, author:'admin', color:'#c4420a', title:'Welcome to ChatterBox!', body:'<b>Hello everyone!</b> Stay safe online 😊', ts:'2026-05-01', likes:42},
+  {id:2, author:'alice', color:'#3d6b4f', title:'My weekend hike', body:'Amazing views from the top! <em>#nature #outdoors</em>', ts:'2026-05-03', likes:17},
+  {id:3, author:'bob',   color:'#1a5276', title:'New JS framework dropped', body:'Has anyone tried Bun 2.0 yet? Thoughts? <code>#javascript</code>', ts:'2026-05-06', likes:8},
+];
+
+function renderPosts() {
+  const c = document.getElementById('posts-container');
+  c.innerHTML = '';
+  [...posts].reverse().forEach(p => {
+    const div = document.createElement('div');
+    div.className = 'post-card';
+    div.innerHTML = `
+      <div class="post-card-head">
+        <div class="avatar" style="background:${p.color}">${p.author[0].toUpperCase()}</div>
+        <div class="post-meta">
+          <div class="post-author">${p.author}</div>
+          <div class="post-time">${p.ts}</div>
+        </div>
+      </div>
+      <div class="post-body">
+        <strong>${p.title}</strong><br>
+        <!-- ⚠ VULNERABLE: innerHTML renders raw HTML from user input -->
+        <span id="post-body-${p.id}"></span>
+      </div>
+      <div class="post-actions">
+        <div class="post-action" onclick="likePost(${p.id})">❤ ${p.likes} Likes</div>
+        <div class="post-action">💬 Comment</div>
+        <div class="post-action">🔗 Share</div>
+      </div>`;
+    c.appendChild(div);
+    // ⚠ VULNERABLE: innerHTML with unescaped post body
+    document.getElementById('post-body-'+p.id).innerHTML = p.body;
+  });
+}
+
+function submitPost() {
+  const title = document.getElementById('post-title').value || 'Untitled';
+  const body  = document.getElementById('post-body').value;
+  const author = currentUser ? currentUser.username : 'guest';
+  const colors = ['#8e44ad','#2980b9','#27ae60','#e67e22','#c0392b','#16a085'];
+  posts.push({
+    id: postIdCounter++,
+    author,
+    color: colors[Math.floor(Math.random()*colors.length)],
+    title,
+    body, // ⚠ NOT sanitized
+    ts: new Date().toLocaleDateString(),
+    likes: 0
+  });
+  renderPosts();
+  document.getElementById('post-title').value = '';
+  document.getElementById('post-body').value = '';
+}
+
+function likePost(id) {
+  const p = posts.find(x=>x.id===id);
+  if(p) { p.likes++; renderPosts(); }
+}
+
+// ── LOGIN ─────────────────────────────────────────────────────────────────────
+function doLogin() {
+  const user = document.getElementById('login-user').value;
+  const pass = document.getElementById('login-pass').value;
+  const redir = document.getElementById('login-redirect').value;
+  const out = document.getElementById('login-out');
+  out.style.display = 'block';
+
+  // ⚠ VULNERABLE: raw string concatenation — classic SQLi
+  const query = `SELECT * FROM users WHERE username='${user}' AND password='${pass}'`;
+  out.className = 'output-box';
+  try {
+    const res = dbq(query);
+    out.innerHTML = `<span style="color:#888">Query: ${escHtml(query)}\n\n</span>`;
+    if (res.length && res[0].values && res[0].values.length) {
+      const row = res[0].values[0];
+      const cols = res[0].columns;
+      currentUser = Object.fromEntries(cols.map((c,i)=>[c,row[i]]));
+      // ⚠ VULNERABLE: token is just base64(user:role) — no signature
+      const token = btoa(JSON.stringify({uid:row[0],username:row[1],role:row[4],ts:Date.now()}));
+      localStorage.setItem('cb_token', token);
+      localStorage.setItem('cb_role', row[4]);
+      document.getElementById('session-bar').textContent = `✔ ${row[1]} (${row[4]})`;
+      document.getElementById('post-as-name').textContent = row[1];
+      out.innerHTML += `✔ LOGIN SUCCESS\nUser: ${row[1]} | Role: ${row[4]}\nPassword (exposed): ${row[3]}\nToken: ${token}`;
+      out.className = 'output-box';
+      // ⚠ VULNERABLE: open redirect — any URL accepted
+      if(redir && redir.startsWith('http')) {
+        out.innerHTML += `\n\n⚠ OPEN REDIRECT → ${redir}\n(In real app, browser would redirect here)`;
+      }
+    } else {
+      out.innerHTML += '✘ Login failed — no matching user';
+      out.className = 'output-box err';
+    }
+  } catch(e) {
+    // ⚠ VULNERABLE: verbose error leaks SQL internals
+    out.className = 'output-box err';
+    out.textContent = `DB ERROR (leaked to user):\n${e.message}\n\nQuery was:\n${query}`;
+  }
+}
+
+function doRegister() {
+  const u = document.getElementById('reg-user').value;
+  const e = document.getElementById('reg-email').value;
+  const p = document.getElementById('reg-pass').value;
+  const out = document.getElementById('reg-out');
+  out.style.display = 'block';
+  if (!u || !p) { out.textContent = 'Fill all fields'; out.className='output-box err'; return; }
+  try {
+    // ⚠ VULNERABLE: plaintext password stored, no input validation
+    const id = db.exec("SELECT MAX(id) FROM users")[0].values[0][0] + 1;
+    db.run(`INSERT INTO users VALUES(${id},'${u}','${e}','${p}','user','New user','${new Date().toLocaleDateString()}')`);
+    out.className = 'output-box';
+    out.textContent = `✔ Account created!\nUsername: ${u}\nPassword stored: ${p} (plaintext — no hashing)`;
+    renderAdminUsers();
+    renderOnlineUsers();
+  } catch(e) {
+    out.className = 'output-box err';
+    out.textContent = `Error: ${e.message}`;
+  }
+}
+
+// ── SEARCH ────────────────────────────────────────────────────────────────────
+function doSearch() {
+  const q = document.getElementById('search-input').value;
+  const results = document.getElementById('search-results');
+
+  // ⚠ VULNERABLE: Reflected XSS — query injected into innerHTML
+  results.innerHTML = `<div style="font-size:13px;color:var(--muted);margin-bottom:12px">
+    Results for: <strong>${q}</strong> <!-- raw innerHTML, not escaped -->
+  </div>`;
+
+  // ⚠ VULNERABLE: SQLi via string concatenation
+  const query = `SELECT id,username,email,role FROM users WHERE username LIKE '%${q}%' OR email LIKE '%${q}%'`;
+  try {
+    const res = dbq(query);
+    const postRes = posts.filter(p => p.title.toLowerCase().includes(q.toLowerCase()) || p.body.toLowerCase().includes(q.toLowerCase()));
+
+    if (res.length && res[0].values) {
+      res[0].values.forEach(row => {
+        const d = document.createElement('div');
+        d.className = 'search-result';
+        d.innerHTML = `<div class="sr-title">👤 ${row[1]} <small style="color:var(--muted)">(ID: ${row[0]})</small></div><div class="sr-snippet">${row[2]} — ${row[3]}</div>`;
+        results.appendChild(d);
+      });
+    }
+    postRes.forEach(p => {
+      const d = document.createElement('div');
+      d.className = 'search-result';
+      d.innerHTML = `<div class="sr-title">📝 ${p.title}</div><div class="sr-snippet">by ${p.author}</div>`;
+      results.appendChild(d);
+    });
+
+    if ((!res.length || !res[0].values) && !postRes.length) {
+      results.innerHTML += '<div style="color:var(--muted);font-size:13px">No results found.</div>';
+    }
+  } catch(e) {
+    // ⚠ SQL error message leaked
+    results.innerHTML += `<div class="output-box err" style="display:block">SQL Error (exposed): ${e.message}\nQuery: ${query}</div>`;
+  }
+}
+
+function searchTag(tag) {
+  showTab('search');
+  document.getElementById('search-input').value = '#'+tag;
+  doSearch();
+}
+
+// ── SSRF SIMULATION ────────────────────────────────────────────────────────
+function ssrfFetch() {
+  const url = document.getElementById('ssrf-url').value;
+  const out = document.getElementById('ssrf-out');
+  out.style.display = 'block';
+  // ⚠ VULNERABLE: no URL validation, any internal IP/host accepted
+  const internalResponses = {
+    'meta-data': '{\n  "ami-id": "ami-12345678",\n  "instance-type": "t2.micro",\n  "iam": {\n    "security-credentials": {\n      "role": "arn:aws:iam::123456789:role/ec2-role",\n      "AccessKeyId": "ASIA4EXAMPLE0001",\n      "SecretAccessKey": "wJalrXUtnFEMI/K7MDENG/EXAMPLE"\n    }\n  }\n}',
+    'admin': '<html><body><h1>Internal Admin</h1><p>DB Status: OK</p><p>Secret: db_pass=Tr0ub4dor@3</p></body></html>',
+    'localhost': 'HTTP/1.1 200 OK\nServer: Apache/2.4.51\nX-Powered-By: PHP/8.1.0\n\n[Internal server response]',
+    '192.168': 'Connection established to internal host\nResponse: 200 OK\nBody: Internal service data exposed',
+  };
+  let response = null;
+  for (const [k,v] of Object.entries(internalResponses)) {
+    if (url.includes(k)) { response = v; break; }
+  }
+  out.innerHTML = `<span style="color:#888">→ Server fetching: ${escHtml(url)}\n</span>`;
+  out.innerHTML += response
+    ? `<span style="color:#ff9999">⚠ SSRF — Internal resource fetched:\n\n</span>${escHtml(response)}`
+    : `[Simulated] HTTP GET ${url}\nResponse: 200 OK\n(In real server, this would fetch the URL server-side)`;
+}
+
+// ── PROFILE / IDOR ─────────────────────────────────────────────────────────
+function fetchProfile() {
+  const id = document.getElementById('profile-id').value;
+  const out = document.getElementById('profile-out');
+  out.style.display = 'block';
+  // ⚠ VULNERABLE: no check if requester owns this profile
+  const res = dbq(`SELECT * FROM users WHERE id=${id}`);
+  if (res.length && res[0].values && res[0].values.length) {
+    const row = res[0].values[0];
+    const cols = res[0].columns;
+    const obj = Object.fromEntries(cols.map((c,i)=>[c,row[i]]));
+    out.className = 'output-box';
+    out.textContent = `// IDOR — No auth check performed\n// Any user can view any profile\n\n` + JSON.stringify(obj, null, 2);
+  } else {
+    out.className = 'output-box err';
+    out.textContent = `No user with ID=${id}`;
+  }
+}
+
+function editProfile() {
+  const uid  = document.getElementById('edit-uid').value;
+  const bio  = document.getElementById('edit-bio').value;
+  const email= document.getElementById('edit-email').value;
+  const out  = document.getElementById('edit-out');
+  out.style.display = 'block';
+  // ⚠ VULNERABLE: no ownership check, no auth
+  try {
+    db.run(`UPDATE users SET bio='${bio}', email='${email}' WHERE id=${uid}`);
+    out.className = 'output-box';
+    out.textContent = `✔ Profile ID=${uid} updated (no auth check)\nNew bio: ${bio}\nNew email: ${email}`;
+    renderAdminUsers();
+  } catch(e) {
+    out.className = 'output-box err';
+    out.textContent = e.message;
+  }
+}
+
+// ── FILE UPLOAD ────────────────────────────────────────────────────────────
+function handleUpload(input) {
+  const file = input.files[0];
+  const out = document.getElementById('upload-out');
+  out.style.display = 'block';
+  const prog = document.getElementById('upload-progress');
+  prog.style.width = '0%';
+  setTimeout(() => prog.style.width = '100%', 100);
+  // ⚠ VULNERABLE: no file type check whatsoever
+  const dangerous = ['php','jsp','asp','sh','exe','py','rb','pl','cgi'];
+  const ext = file.name.split('.').pop().toLowerCase();
+  const isDangerous = dangerous.includes(ext);
+  out.className = 'output-box' + (isDangerous ? ' err' : '');
+  out.textContent = `File: ${file.name}\nSize: ${file.size} bytes\nType: ${file.type || 'unknown'}\nExtension: .${ext}\n\n`;
+  if (isDangerous) {
+    out.textContent += `⚠ DANGEROUS FILE ACCEPTED — no validation performed!\nSaved to: /var/www/uploads/${file.name}\nURL: https://chatterbox.local/uploads/${file.name}\n\nIn a real server, visiting that URL would execute the file!`;
+  } else {
+    out.textContent += `✔ File accepted and "uploaded"\nSaved to: /var/www/uploads/${file.name}`;
+  }
+}
+
+function traversalTest() {
+  const name = document.getElementById('traversal-name').value;
+  const out = document.getElementById('traversal-out');
+  out.style.display = 'block';
+  const hasTraversal = name.includes('..') || name.includes('/') || name.startsWith('/');
+  out.className = 'output-box' + (hasTraversal ? ' err' : '');
+  out.textContent = hasTraversal
+    ? `⚠ PATH TRAVERSAL DETECTED\nInput: "${name}"\nServer would save to: /var/www/uploads/${name}\nResolved path: ${name.replace(/\.\.\//g,'[UP]/').replace(/^\//,'[ROOT]/')}\n\nAttacker can overwrite arbitrary files!`
+    : `File would save to: /var/www/uploads/${name}`;
+}
+
+// ── COMMENTS (Stored XSS) ─────────────────────────────────────────────────
+const commentsList = [];
+function postComment() {
+  const author = document.getElementById('comment-author').value || 'Anonymous';
+  const body   = document.getElementById('comment-body').value;
+  commentsList.push({author, body, ts: new Date().toLocaleTimeString()});
+  renderComments();
+  document.getElementById('comment-body').value = '';
+}
+function renderComments() {
+  const el = document.getElementById('comments-list');
+  el.innerHTML = '';
+  commentsList.forEach(c => {
+    const div = document.createElement('div');
+    div.style.cssText = 'padding:8px 0;border-bottom:1px solid var(--border);font-size:13px';
+    div.innerHTML = `<strong>${escName(c.author)}</strong> <span style="font-size:10px;font-family:\'DM Mono\',monospace;color:var(--muted)">${c.ts}</span><br>`;
+    // ⚠ VULNERABLE: comment body rendered as raw HTML — Stored XSS
+    const bodySpan = document.createElement('span');
+    bodySpan.innerHTML = c.body;
+    div.appendChild(bodySpan);
+    el.appendChild(div);
+  });
+}
+// Only name is escaped, body is NOT — demonstrating the difference
+function escName(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function escHtml(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+// ── ADMIN PANEL ───────────────────────────────────────────────────────────
+function renderAdminUsers() {
+  // ⚠ VULNERABLE: accessible without any admin check
+  const res = dbq("SELECT id,username,email,password,role FROM users");
+  const tbody = document.getElementById('admin-users-tbody');
+  if (!res.length || !res[0].values) return;
+  const rows = res[0].values;
+  let html = '<table><tr><th>ID</th><th>Username</th><th>Email</th><th>Password ⚠</th><th>Role</th><th>Action</th></tr>';
+  rows.forEach(r => {
+    html += `<tr>
+      <td>${r[0]}</td>
+      <td>${r[1]}</td>
+      <td>${r[2]}</td>
+      <td style="color:var(--rust);font-weight:700">${r[3]}</td>
+      <td>${r[4]}</td>
+      <td><button class="btn" style="padding:3px 10px;font-size:11px" onclick="idorGoto(${r[0]})">View</button></td>
+    </tr>`;
+  });
+  html += '</table>';
+  tbody.innerHTML = html;
+}
+function idorGoto(id) {
+  showTab('profile');
+  document.getElementById('profile-id').value = id;
+  fetchProfile();
+}
+
+function renderOnlineUsers() {
+  const res = dbq("SELECT id,username,role FROM users LIMIT 5");
+  const el = document.getElementById('users-online-list');
+  if (!res.length || !res[0].values) return;
+  const colors = ['#c4420a','#3d6b4f','#1a5276','#8e44ad','#e67e22','#27ae60'];
+  el.innerHTML = '';
+  res[0].values.forEach((r,i) => {
+    const div = document.createElement('div');
+    div.className = 'user-row';
+    div.innerHTML = `
+      <div class="avatar" style="background:${colors[i%colors.length]};width:28px;height:28px;font-size:12px">${r[1][0].toUpperCase()}</div>
+      <div>
+        <div class="uname">${r[1]}</div>
+        <div class="uid">ID: ${r[0]} · ${r[2]}</div>
+      </div>
+      <div style="width:8px;height:8px;background:#27ae60;border-radius:50%;margin-left:auto"></div>`;
+    el.appendChild(div);
+  });
+}
+
+// ── API ENDPOINTS ─────────────────────────────────────────────────────────
+function apiGetUser() {
+  const uid = document.getElementById('api-uid').value;
+  const out = document.getElementById('api-user-out');
+  out.style.display = 'block';
+  // ⚠ VULNERABLE: returns password, internal tokens, no auth required
+  const res = dbq(`SELECT * FROM users WHERE id=${uid}`);
+  if (res.length && res[0].values && res[0].values.length) {
+    const row = res[0].values[0];
+    const cols = res[0].columns;
+    const obj = Object.fromEntries(cols.map((c,i)=>[c,row[i]]));
+    const resp = {
+      status: 200,
+      data: {
+        ...obj,
+        _password_hash: btoa(obj.password), // ⚠ returned to client
+        _session_token: btoa(JSON.stringify({uid:obj.id,role:obj.role})), // ⚠ forgeable
+        _internal_note: 'User fetched without authentication check'
+      }
+    };
+    out.textContent = `GET /api/user?id=${uid}\n\n` + JSON.stringify(resp, null, 2);
+  } else {
+    out.className = 'output-box err';
+    out.textContent = `404 — No user found with id=${uid}`;
+  }
+}
+
+function apiGetConfig() {
+  const out = document.getElementById('api-config-out');
+  out.style.display = 'block';
+  // ⚠ VULNERABLE: config endpoint exposed, reveals secrets
+  const secrets = dbq("SELECT * FROM secrets");
+  const secretObj = {};
+  if (secrets.length && secrets[0].values) {
+    secrets[0].values.forEach(r => secretObj[r[0]] = r[1]);
+  }
+  const config = {
+    env: 'production',
+    debug: true,
+    version: '2.3.1',
+    db: { host:'db.internal', port:5432, name:'chatterbox', ...Object.fromEntries([['conn', secretObj.db_conn]]) },
+    jwt_secret: secretObj.jwt_secret,
+    aws: { access_key: secretObj.s3_key, secret_key: secretObj.s3_secret, bucket:'chatterbox-prod' },
+    smtp: { host:'mail.chatterbox.local', user:'noreply@chatterbox.local', pass: secretObj.smtp_pass },
+    internal_ips: ['10.0.1.10','10.0.1.11','10.0.2.0/24']
+  };
+  out.textContent = `GET /api/config\n// ⚠ No authentication required!\n\n` + JSON.stringify(config, null, 2);
+}
+
+function apiGetDebug() {
+  const out = document.getElementById('api-debug-out');
+  out.style.display = 'block';
+  // ⚠ VULNERABLE: debug endpoint left on in production
+  out.textContent = `GET /api/debug
+// ⚠ Debug endpoint enabled in production!
+
+Stack Trace:
+  at Object.<anonymous> (/var/www/app/routes/api.js:142:18)
+  at Module._compile (node:internal/modules/cjs/loader:1105:14)
+  at Server.listen (/var/www/app/server.js:44:3)
+
+Environment Variables:
+  NODE_ENV=production
+  DB_HOST=db.internal
+  DB_PASS=Tr0ub4dor@3
+  JWT_SECRET=HS256_sup3r_s3cr3t_k3y_2026
+  AWS_ACCESS_KEY_ID=AKIA4EXAMPLE000000CB
+  AWS_SECRET_ACCESS_KEY=wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY
+  REDIS_URL=redis://:redispass@cache.internal:6379
+  ADMIN_TOKEN=tok_live_chatterbox_8f2a9c1e4b7d
+
+Process Info:
+  PID: 1337
+  User: www-data
+  CWD: /var/www/app
+  Uptime: 14 days 3 hrs
+
+Loaded Files:
+  /var/www/app/config/database.js
+  /var/www/app/config/secrets.json  ← contains all API keys`;
+}
+</script>
+</body>
+</html>
